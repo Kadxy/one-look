@@ -7,6 +7,10 @@
   </p>
 
   <p align="center">
+    English · <a href="README.zh-CN.md">简体中文</a>
+  </p>
+
+  <p align="center">
     <a href="https://one-look.kadxy.com">View Demo</a>
     ·
     <a href="https://github.com/Kadxy/one-look/issues">Report Bug</a>
@@ -40,16 +44,18 @@ Once a secret is retrieved, it is **atomically deleted** from the database. One 
 
 ⚡ **Lightning Fast**: Built on Next.js 16 (App Router) and Redis.
 
+🐳 **Self-Hosting Ready**: Prebuilt `linux/amd64` and `linux/arm64` images on GHCR, deployed with a single Compose file.
+
 ## Deploy Your Own
 
 ### Option 1: Docker Compose (self-hosted, recommended)
 
-Ships with a bundled Redis — no external services needed.
+Ships with a bundled Redis — no external services needed. Only `compose.yaml` is required; there is no repository to clone and no image to build.
 
 ```bash
-git clone https://github.com/Kadxy/one-look.git
-cd one-look
-docker compose up -d --build
+mkdir one-look && cd one-look
+curl -fsSLO https://raw.githubusercontent.com/Kadxy/one-look/refs/heads/main/compose.yaml
+docker compose up -d
 ```
 
 The app listens on `127.0.0.1:3000`. Put a reverse proxy with TLS in front of it — **HTTPS is required** (encryption uses `window.crypto.subtle`, which browsers only expose in secure contexts). Example with [Caddy](https://caddyserver.com/):
@@ -62,10 +68,59 @@ your-domain.com {
 
 If you use Nginx instead, set `client_max_body_size 10m;` (encrypted file payloads are ~2x the raw file size).
 
-Notes:
+To listen on another address or port, set `PORT` in the shell or in a `.env` file next to `compose.yaml`. For example, `PORT=127.0.0.1:8080` keeps it local on port 8080, while `PORT=3000` listens on all interfaces:
 
-- Redis runs in-memory only (`--save "" --appendonly no`): secrets never touch disk, but unread secrets are lost if Redis restarts. Prefer durability? Change the redis `command` in `docker-compose.yml` to use `--appendonly yes` and mount a volume.
-- `NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB` is baked in at **build time**. To change it, edit `build.args` in `docker-compose.yml` and run `docker compose up -d --build`.
+```bash
+PORT=127.0.0.1:8080 docker compose up -d
+```
+
+Useful commands:
+
+```bash
+docker compose ps
+docker compose logs -f app
+docker compose down
+```
+
+#### Upgrading
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Compose recreates only the containers whose image or configuration changed. Recreating the Redis container discards all unread secrets; to upgrade only the app and keep them, run `docker compose pull app` instead of `docker compose pull`.
+
+#### Notes
+
+- Redis runs in-memory only (`--save "" --appendonly no`, with `/data` on a `tmpfs`): secrets never touch disk, but unread secrets are lost if Redis restarts. Prefer durability? In `compose.yaml`, change the Redis command to `--appendonly yes` and replace the `tmpfs` entry with a named volume.
+- Redis is capped at 256 MB with the `volatile-ttl` policy. Every secret carries a TTL, so the ones closest to expiry are evicted first if the cap is ever hit.
+- Redis publishes no ports and is reachable only by the app on the internal Compose network.
+
+### Docker Images
+
+Images are built by GitHub Actions on native amd64 and arm64 runners and published to `ghcr.io/kadxy/one-look`. Every published image is deployed with `compose.yaml` and smoke-tested on both architectures.
+
+| Tag | Source |
+| --- | --- |
+| `latest` | The latest commit on `main` |
+| `X.Y.Z`, `X.Y` | Release tags such as `v1.2.3` |
+| `sha-<commit>` | A specific commit, for example `sha-347c85d` |
+
+`latest` follows `main`. To pin a version, set `ONE_LOOK_TAG` in the shell or in `.env`:
+
+```bash
+ONE_LOOK_TAG=1.2.3 docker compose up -d
+```
+
+The prebuilt images use the default 3 MB upload limit, because `NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB` is baked in at **build time**. To change it, build the image yourself and point Compose at it:
+
+```bash
+git clone https://github.com/Kadxy/one-look.git
+cd one-look
+docker build --build-arg NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=10 -t ghcr.io/kadxy/one-look:local .
+ONE_LOOK_TAG=local docker compose up -d
+```
 
 ### Option 2: Vercel
 
@@ -75,32 +130,42 @@ You can deploy your own instance of One-Look in seconds. You only need a Redis i
 
 ### Environment Variables
 
+Compose variables, set in the shell or in a `.env` file next to `compose.yaml`:
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `PORT` | Host address and port for the app | `127.0.0.1:3000` |
+| `ONE_LOOK_TAG` | Image tag of `ghcr.io/kadxy/one-look` | `latest` |
+
+Application variables:
+
 | Variable | Description | Required |
 | :--- | :--- | :--- |
-| `REDIS_URL` | Connection string for your Redis instance (e.g., `redis://:password@host:port`) | **Yes** |
-| `NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB` | Maximum upload file size in MB (default: `3`) | No |
+| `REDIS_URL` | Connection string for your Redis instance (e.g., `redis://:password@host:port`); Compose sets it to `redis://redis:6379` | **Yes** |
+| `NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB` | Maximum upload file size in MB (default: `3`), applied at build time | No |
 
 ## Development
 
 1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Kadxy/one-look.git
-   cd one-look
-   ```
 
-2.  **Install dependencies**
+    ```bash
+    git clone https://github.com/Kadxy/one-look.git
+    cd one-look
+    ```
+
+2. **Install dependencies**
 
     ```bash
     bun install
     ```
 
-3.  **Set up environment**
+3. **Set up environment**
 
     ```bash
     cp .env.example .env
     ```
 
-4.  **Run development server**
+4. **Run development server**
 
     ```bash
     bun dev

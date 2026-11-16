@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+
+  image:
+    needs: lint
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      platforms: linux/amd64,linux/arm64
+      cache: true
+      cache-mode: max
+      set-meta-labels: true
+      set-meta-annotations: true
+      meta-images: ghcr.io/kadxy/one-look
+      meta-flavor: latest=false
+      meta-tags: |
+        type=raw,value=latest,enable={{is_default_branch}}
+        type=semver,pattern={{version}}
+        type=semver,pattern={{major}}.{{minor}}
+        type=sha
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+  smoke:
+    needs: image
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start services
+        run: |
+          echo "ONE_LOOK_TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          ONE_LOOK_TAG="sha-${GITHUB_SHA::7}" docker compose up -d --wait --wait-timeout 120
+      - name: Check endpoints
+        run: |
+          set -euo pipefail
+          base=http://127.0.0.1:3000
+          curl -fsS -o /dev/null "$base/"
+          id=$(curl -fsS -X POST "$base/api/vault" -H 'Content-Type: application/json' \
+            -d '{"iv":"smoke-iv","secretType":"text","data":"smoke-data","ttl":600}' \
+            | jq -er .id)
+          burn() {
+            curl -s -o "$1" -w '%{http_code}' -X POST "$base/api/burn" \
+              -H 'Content-Type: application/json' -d "{\"id\":\"$id\"}"
+          }
+          test "$(burn first.json)" = 200
+          jq -e '.data == "smoke-data" and .iv == "smoke-iv"' first.json
+          test "$(burn /dev/null)" = 404
+      - name: Show logs
+        if: failure()
+        run: docker compose logs

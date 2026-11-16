@@ -8,6 +8,8 @@ out
 *.md
 .DS_Store
 Dockerfile
-docker-compose.yml
+.dockerignore
+compose.yaml
+.github
 .vercel
 coverage
