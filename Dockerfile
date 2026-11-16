@@ -7,7 +7,9 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 # ---- Build ----
-FROM base AS builder
+# Run `next build` on Node.js, the same runtime as production.
+# Bun 1.3.8 segfaults during `next build` on linux/arm64.
+FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -21,7 +23,7 @@ ENV NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=${NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB}
 # No connection is made (lazyConnect); the real URL is injected at runtime.
 ENV REDIS_URL="redis://build-placeholder:6379"
 
-RUN bun run build
+RUN node node_modules/next/dist/bin/next build
 
 # ---- Runtime ----
 FROM node:22-alpine AS runner
