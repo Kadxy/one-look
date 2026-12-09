@@ -11,7 +11,10 @@ export enum SecretTypes {
     FILE = "file"
 }
 
-// Maximum file upload size in bytes
+// Maximum number of files that can be bundled into a single secret
+export const MAX_FILE_COUNT = 20;
+
+// Maximum total upload size in bytes
 // Can be configured via NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB environment variable (in MB)
 // Default: 3MB
 export const MAX_FILE_SIZE = (() => {

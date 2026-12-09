@@ -29,6 +29,9 @@
         --app-vignette: rgba(0, 0, 0, 0.58);
         --app-selection-bg: #e7e7e7;
         --app-selection-text: #050505;
+        --app-danger: #f87171;
+        --app-danger-bg: rgba(248, 113, 113, 0.08);
+        --app-danger-border: rgba(248, 113, 113, 0.28);
     }
 
     * {
@@ -289,6 +292,30 @@
     scrollbar-width: none;
 }
 
+/* Inset floating scrollbar so tracks never get clipped by rounded outer corners */
+.file-list-scroll::-webkit-scrollbar {
+    width: 10px;
+}
+
+.file-list-scroll::-webkit-scrollbar-track {
+    margin-top: 10px;
+    margin-bottom: 6px;
+    background: transparent;
+}
+
+.file-list-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--app-muted-dim);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+.file-list-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: var(--app-muted);
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
 /* Animation */
 @keyframes shake {
 
@@ -373,6 +400,9 @@
         --app-vignette: rgba(255, 255, 255, 0.72);
         --app-selection-bg: #171717;
         --app-selection-text: #ffffff;
+        --app-danger: #c81e1e;
+        --app-danger-bg: rgba(200, 30, 30, 0.06);
+        --app-danger-border: rgba(200, 30, 30, 0.24);
     }
 }
 
