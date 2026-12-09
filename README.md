@@ -103,11 +103,11 @@ Images are built by GitHub Actions on native amd64 and arm64 runners and publish
 
 | Tag | Source |
 | --- | --- |
-| `latest` | The latest commit on `main` |
+| `latest` | The latest stable release tag (e.g. `v1.2.3`) |
 | `X.Y.Z`, `X.Y` | Release tags such as `v1.2.3` |
-| `sha-<commit>` | A specific commit, for example `sha-347c85d` |
+| `sha-<commit>` | The commit of a release tag, for example `sha-347c85d` |
 
-`latest` follows `main`. To pin a version, set `ONE_LOOK_TAG` in the shell or in `.env`:
+`latest` follows the latest stable release tag. To pin a version, set `ONE_LOOK_TAG` in the shell or in `.env`:
 
 ```bash
 ONE_LOOK_TAG=1.2.3 docker compose up -d

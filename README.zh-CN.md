@@ -103,11 +103,11 @@ Compose 只会重建镜像或配置发生变化的容器。重建 Redis 容器�
 
 | 标签 | 来源 |
 | --- | --- |
-| `latest` | `main` 分支的最新提交 |
+| `latest` | 最新的稳定发布标签（例如 `v1.2.3`） |
 | `X.Y.Z`、`X.Y` | 形如 `v1.2.3` 的发布标签 |
-| `sha-<commit>` | 某个具体提交，例如 `sha-347c85d` |
+| `sha-<commit>` | 对应发布标签的提交，例如 `sha-347c85d` |
 
-`latest` 会跟随 `main` 更新。如需固定版本，可以在 shell 或 `.env` 中设置 `ONE_LOOK_TAG`：
+`latest` 会跟随最新的稳定发布标签更新。如需固定版本，可以在 shell 或 `.env` 中设置 `ONE_LOOK_TAG`：
 
 ```bash
 ONE_LOOK_TAG=1.2.3 docker compose up -d
