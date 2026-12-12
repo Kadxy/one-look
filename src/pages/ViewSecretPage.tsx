@@ -1,7 +1,4 @@
-"use client";
-
-import Link from "next/link";
-import { use, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
     ArrowRight,
@@ -13,6 +10,7 @@ import {
     LockOpen,
     ShieldPlus,
 } from "lucide-react";
+import { Link } from "@/lib/router";
 import { decryptData, decryptToBytes } from "@/lib/crypto";
 import {
     formatFileSize,
@@ -22,16 +20,15 @@ import {
 } from "@/lib/files";
 import { createZipFromBlobs } from "@/lib/zip";
 import { cn, copyToClipboard as copyText, downloadTextFile, triggerDownload } from "@/lib/utils";
-import { BurnResponse } from "@/app/api/burn/route";
+import type { BurnResponse } from "@/lib/types";
 import { SecretTypes } from "@/lib/constants";
 import { PageBackdrop, SiteHeader } from "@/components/SiteChrome";
 import { FileThumbnail } from "@/components/FileThumbnail";
 
 const REVEAL_MINIMUM_MS = 320;
 
-export default function ViewSecretPage({ params }: { params: Promise<{ id: string }> }) {
+export function ViewSecretPage({ id }: { id: string }) {
     const shouldReduceMotion = useReducedMotion();
-    const { id } = use(params);
 
     const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
     const [errorMsg, setErrorMsg] = useState("");
@@ -310,7 +307,6 @@ export default function ViewSecretPage({ params }: { params: Promise<{ id: strin
                                         {isPreviewableImage(singleFile.type) ? (
                                             <div className="control-surface overflow-hidden rounded-xl">
                                                 <div className="flex items-center justify-center bg-[var(--app-hover)] p-3 sm:p-4">
-                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
                                                     <img
                                                         src={singleFile.objectUrl}
                                                         alt={singleFile.name}

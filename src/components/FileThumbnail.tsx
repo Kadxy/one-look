@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import {
     FileArchive,
@@ -66,7 +64,6 @@ export function FileThumbnail({
             aria-hidden="true"
         >
             {showPreview && previewUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                     src={previewUrl}
                     alt=""

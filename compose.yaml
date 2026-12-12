@@ -4,17 +4,17 @@ services:
   app:
     image: ghcr.io/kadxy/one-look:${ONE_LOOK_TAG:-latest}
     restart: unless-stopped
-    init: true
     ports:
       - "${PORT:-127.0.0.1:3000}:3000"
     environment:
       REDIS_URL: redis://redis:6379
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-3}
     depends_on:
       redis:
         condition: service_healthy
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     restart: unless-stopped
     command: >-
       redis-server
@@ -28,4 +28,4 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
-      retries: 5
+      retries: 10

@@ -17,8 +17,6 @@
     ·
     <a href="https://github.com/Kadxy/one-look/pulls">功能建议</a>
   </p>
-
-  [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FKadxy%2Fone-look&env=REDIS_URL&project-name=one-look&repository-name=one-look)
 </div>
 
 
@@ -28,7 +26,7 @@
 
 与其他工具不同，One-Look 采用**客户端加密**。解密密钥在你的浏览器中生成，并放在 URL 的 fragment（`#` 之后的部分）里。这意味着密钥**永远不会**到达我们的服务器，服务器只保存加密后的数据。
 
-秘密一旦被读取，就会从数据库中被**原子性地删除**。真正做到只看一眼。
+秘密一旦被读取，就会从 Redis 中被**原子性地删除**。真正做到只看一眼。
 
 ## 特性
 
@@ -38,17 +36,17 @@
 
 🔥 **阅后即焚**：秘密在被读取时原子性销毁（Redis `GETDEL`）。
 
-📁 **支持文件**：可以安全地分享文本或文件（默认最大 3MB，可配置），传输全程加密。
+📁 **支持文件**：可以安全地分享文本或多文件包（默认最大 3 MB，运行时可配置），传输全程加密。
 
 ⏱️ **自动过期**：可配置的 TTL（存活时间），秘密不会在库里一直躺着。
 
-⚡ **极速**：基于 Next.js 16（App Router）和 Redis 构建。
+⚡ **轻量极速**：基于 Deno 2、Vite、React 与 Redis 构建。
 
-🐳 **开箱即用的自托管**：在 GHCR 提供预构建的 `linux/amd64` 与 `linux/arm64` 镜像，一个 Compose 文件即可部署。
+🐳 **开箱即用的自托管**：在 GHCR 提供预构建的 `linux/amd64` 与 `linux/arm64` 镜像，一个 Compose 文件即可部署，也支持通过 `deno compile` 编译为单文件可执行程序。
 
 ## 自行部署
 
-### 方式一：Docker Compose（自托管，推荐）
+### Docker Compose（推荐）
 
 自带 Redis，不依赖任何外部服务。只需要 `compose.yaml` 这一个文件：不用克隆仓库，也不用构建镜像。
 
@@ -66,12 +64,12 @@ your-domain.com {
 }
 ```
 
-如果使用 Nginx，请设置 `client_max_body_size 10m;`（加密后的文件数据大约是原文件的 2 倍）。
+如果使用 Nginx，请设置 `client_max_body_size 10m;`（加密后的文件数据大约是原文件的 2 倍；如果调高了 `MAX_UPLOAD_SIZE_MB`，请相应调大该值）。
 
-如需监听其他地址或端口，可以在 shell 中或 `compose.yaml` 同目录的 `.env` 文件里设置 `PORT`。例如 `PORT=127.0.0.1:8080` 表示仍只监听本机、端口改为 8080；`PORT=3000` 则监听所有网卡：
+如需监听其他地址/端口或修改上传上限，可以在 shell 中或 `compose.yaml` 同目录的 `.env` 文件里设置 `PORT` 和 `MAX_UPLOAD_SIZE_MB`。例如 `PORT=127.0.0.1:8080` 表示仍只监听本机、端口改为 8080；`PORT=3000` 则监听所有网卡：
 
 ```bash
-PORT=127.0.0.1:8080 docker compose up -d
+PORT=127.0.0.1:8080 MAX_UPLOAD_SIZE_MB=10 docker compose up -d
 ```
 
 常用命令：
@@ -113,20 +111,24 @@ Compose 只会重建镜像或配置发生变化的容器。重建 Redis 容器�
 ONE_LOOK_TAG=1.2.3 docker compose up -d
 ```
 
-由于 `NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB` 是在**构建时**写入的，预构建镜像使用默认的 3 MB 上传上限。如需修改，请自行构建镜像并让 Compose 使用它：
+如需改用本地构建的镜像：
 
 ```bash
 git clone https://github.com/Kadxy/one-look.git
 cd one-look
-docker build --build-arg NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=10 -t ghcr.io/kadxy/one-look:local .
+docker build -t ghcr.io/kadxy/one-look:local .
 ONE_LOOK_TAG=local docker compose up -d
 ```
 
-### 方式二：Vercel
+### 单文件可执行程序（`deno compile`）
 
-几秒钟就能部署一个属于你自己的 One-Look 实例，只需要准备一个 Redis 实例（例如 [Upstash](https://upstash.com/)）。
+也可以将前端静态资源打包进单个可执行文件（运行时仍需通过 `REDIS_URL` 连接 Redis）：
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FKadxy%2Fone-look&env=REDIS_URL&project-name=one-look&repository-name=one-look)
+```bash
+deno install --frozen
+deno task compile
+REDIS_URL="redis://127.0.0.1:6379" ./build/one-look
+```
 
 ### 环境变量
 
@@ -136,15 +138,20 @@ Compose 变量，可以在 shell 中设置，也可以写在 `compose.yaml` 同�
 | :--- | :--- | :--- |
 | `PORT` | 应用在宿主机上监听的地址和端口 | `127.0.0.1:3000` |
 | `ONE_LOOK_TAG` | `ghcr.io/kadxy/one-look` 的镜像标签 | `latest` |
+| `MAX_UPLOAD_SIZE_MB` | 上传文件的最大大小，单位 MB（运行时生效） | `3` |
 
 应用变量：
 
 | 变量 | 说明 | 必填 |
 | :--- | :--- | :--- |
 | `REDIS_URL` | Redis 实例的连接地址（例如 `redis://:password@host:port`）；Compose 中已设为 `redis://redis:6379` | **是** |
-| `NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB` | 上传文件的最大大小，单位 MB（默认 `3`），构建时生效 | 否 |
+| `MAX_UPLOAD_SIZE_MB` | 上传文件的最大大小，单位 MB（默认 `3`），运行时生效（兼容旧变量名 `NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB`） | 否 |
+| `PORT` | Deno 服务在容器/进程内监听的端口（默认 `3000`） | 否 |
+| `HOSTNAME` | Deno 服务绑定的地址（默认 `0.0.0.0`） | 否 |
 
 ## 本地开发
+
+需要安装 [Deno 2](https://deno.com/)（`2.9.9`）并准备一个运行中的 Redis 实例。
 
 1. **克隆仓库**
 
@@ -156,30 +163,38 @@ Compose 变量，可以在 shell 中设置，也可以写在 `compose.yaml` 同�
 2. **安装依赖**
 
     ```bash
-    bun install
+    deno install --frozen
+    deno install --frozen --config server/deno.json
     ```
 
-3. **配置环境变量**
+3. **启动开发服务器**（两个终端分别运行）
 
     ```bash
-    cp .env.example .env
+    # 终端 1：Deno API 服务（监听 3002）
+    REDIS_URL="redis://127.0.0.1:6379" deno task dev:api
+
+    # 终端 2：Vite 前端开发服务（监听 3000，自动代理 /api/* 到 3002）
+    deno task dev:web
     ```
 
-4. **启动开发服务器**
+4. **类型检查、代码检查、测试与构建**
 
     ```bash
-    bun dev
+    deno task check
+    deno task lint
+    deno task test
+    deno task build
     ```
 
 ## 安全架构
 
-1.  **生成密钥**：通过 `window.crypto.subtle` 生成随机的 AES-256 密钥。
-2.  **加密**：使用该密钥和随机 IV 在本地加密内容（文本或文件）。
-3.  **存储**：加密后的数据和 IV 被发送到服务器，密钥**始终留在**客户端。
-4.  **生成链接**：服务器返回一个 ID，客户端拼出链接：`https://.../s/[ID]#[KEY]`。
-5.  **读取**：
+1. **生成密钥**：通过 `window.crypto.subtle` 生成随机的 AES-256 密钥。
+2. **加密**：使用该密钥和随机 IV 在本地加密内容（文本或文件）。
+3. **存储**：加密后的数据和 IV 被发送到服务器，密钥**始终留在**客户端。
+4. **生成链接**：服务器返回一个 ID，客户端拼出链接：`https://.../s/[ID]#[KEY]`。
+5. **读取**：
       * 浏览器向服务器请求 `ID` 对应的数据。
-      * 服务器返回加密数据和 IV，并**删除**该记录。
+      * 服务器通过 Redis `GETDEL` 原子性地返回加密数据和 IV 并**删除**该记录。
       * 浏览器从 URL hash 中取出 `KEY`，在本地解密数据。
 
 ## 许可证

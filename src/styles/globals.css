@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme inline {
+    --font-sans: "Geist Variable", Arial, Helvetica, sans-serif;
+    --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 @layer base {
     :root {
         color-scheme: light dark;
@@ -50,7 +55,7 @@
         margin: 0;
         background: var(--app-bg);
         color: var(--app-text);
-        font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+        font-family: var(--font-sans);
         text-rendering: optimizeLegibility;
         -webkit-font-smoothing: antialiased;
     }

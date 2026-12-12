@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { generateKey, encryptData, encryptBytes } from "@/lib/crypto";
@@ -24,9 +22,9 @@ import { cn, copyToClipboard as copyText, getShareLink } from "@/lib/utils";
 import {
     TTL_OPTIONS,
     SecretTypes,
-    MAX_FILE_SIZE,
     MAX_FILE_COUNT,
 } from "@/lib/constants";
+import { getMaxFileSizeBytes } from "@/lib/runtime-config";
 import {
     formatFileSize,
     formatSizeLimit,
@@ -34,7 +32,7 @@ import {
     packFilesToBytes,
 } from "@/lib/files";
 import { FileThumbnail } from "@/components/FileThumbnail";
-import { VaultRequestPayload } from "@/app/api/vault/route";
+import type { VaultRequestPayload } from "@/lib/types";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 // Minimum display times per real pipeline stage:
@@ -46,6 +44,8 @@ const LOADING_STEPS = [
     { icon: CloudUpload, text: "Storing ciphertext...", duration: 180 },
     { icon: ShieldCheck, text: "Ready.", duration: 160 },
 ];
+
+const MAX_FILE_SIZE = getMaxFileSizeBytes();
 
 const CIPHER_PHASES = ["KEY MATERIAL", "LOCAL CIPHER", "UPLOAD BUFFER", "SEALED"];
 const CIPHER_ROW_COUNT = 3;

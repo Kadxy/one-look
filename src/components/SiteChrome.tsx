@@ -1,5 +1,4 @@
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/lib/router";
 import { GithubIcon } from "@/components/icons/GithubIcon";
 
 export function PageBackdrop() {
@@ -22,14 +21,14 @@ export function BrandLink({ subtle = false }: { subtle?: boolean }) {
             className={`focus-ring group inline-flex min-h-10 items-center gap-2.5 rounded-lg pr-2 text-[15px] font-semibold text-[var(--app-text)] transition-opacity ${subtle ? "opacity-70 hover:opacity-100" : ""}`}
         >
             <span className="brand-icon flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg transition-transform duration-300 group-hover:scale-[1.03]">
-                <Image
+                <img
                     src="/icon.webp"
                     draggable={false}
                     alt=""
                     width={32}
                     height={32}
-                    className="object-cover"
-                    priority
+                    decoding="async"
+                    className="h-8 w-8 object-cover"
                 />
             </span>
             <span>One-Look</span>

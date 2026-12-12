@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050505" media="(prefers-color-scheme: dark)" />
+    <title>One-Look</title>
+    <meta name="description" content="Share secrets securely. Burn forever after one look." />
+    <!--ONE_LOOK_HEAD-->
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+    <!--ONE_LOOK_CONFIG-->
+    <style>
+      html, body { background-color: #050505; }
+      @media (prefers-color-scheme: light) {
+        html, body { background-color: #ffffff; }
+      }
+    </style>
+  </head>
+  <body class="min-h-[100svh] bg-[var(--app-bg)] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

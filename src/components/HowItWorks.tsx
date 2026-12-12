@@ -1,5 +1,3 @@
-"use client";
-
 import { X, ShieldCheck, KeyRound, Flame, Lock } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -85,6 +83,7 @@ export default function HowItWorks({ isOpen, onClose }: { isOpen: boolean; onClo
             >
                 <div className="relative shrink-0 px-5 pb-5 pt-6 sm:px-8 sm:pb-6 sm:pt-8">
                     <button
+                        type="button"
                         onClick={onClose}
                         className="focus-ring absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-xl text-[var(--app-muted)] transition-colors hover:bg-[var(--app-surface-strong)] hover:text-[var(--app-text)] cursor-pointer sm:right-5 sm:top-5"
                         aria-label="Close security details"

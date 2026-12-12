@@ -19,16 +19,22 @@ permissions:
   contents: read
 
 jobs:
-  lint:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - run: bun run lint
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.9.9"
+      - run: deno install --frozen
+      - run: deno install --frozen --config server/deno.json --entrypoint server/main.ts
+      - run: deno task check
+      - run: deno task lint
+      - run: deno task build
+      - run: deno task test
 
   image:
-    needs: lint
+    needs: check
     if: startsWith(github.ref, 'refs/tags/v')
     uses: docker/github-builder/.github/workflows/build.yml@v1
     permissions:
@@ -82,6 +88,9 @@ jobs:
           set -euo pipefail
           base=http://127.0.0.1:3000
           curl -fsS -o /dev/null "$base/"
+          curl -fsS -o /dev/null "$base/icon.webp"
+          test "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$base/%2e%2e%2fserver/main.ts")" = 404
+          curl -fsS -A 'MicroMessenger/8.0' "$base/s/smoke12345" | grep -q '"wechatIntercept":true'
           id=$(curl -fsS -X POST "$base/api/vault" -H 'Content-Type: application/json' \
             -d '{"iv":"smoke-iv","secretType":"text","data":"smoke-data","ttl":600}' \
             | jq -er .id)

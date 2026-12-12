@@ -1,0 +1,10 @@
+{
+  "imports": {
+    "@/": "../src/",
+    "nanoid": "npm:nanoid@^5.1.6",
+    "redis": "npm:redis@^5.8.2"
+  },
+  "compilerOptions": {
+    "strict": true
+  }
+}

@@ -1,46 +1,38 @@
-FROM oven/bun:1.3.8-alpine AS base
+FROM denoland/deno:2.9.9 AS builder
 
-# ---- Install dependencies ----
-FROM base AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
 
-# ---- Build ----
-# Run `next build` on Node.js, the same runtime as production.
-# Bun 1.3.8 segfaults during `next build` on linux/arm64.
-FROM node:22-alpine AS builder
+COPY deno.json deno.lock ./
+RUN deno install --frozen
+
+COPY index.html vite.config.ts tsconfig.json ./
+COPY public ./public
+COPY src ./src
+RUN deno task build:web
+
+FROM denoland/deno:alpine-2.9.9 AS runner
+
 WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
 
-# NEXT_PUBLIC_* vars are inlined into the client bundle at BUILD time.
-# To change the upload limit, rebuild with: --build-arg NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=10
-ARG NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=3
-ENV NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB=${NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB}
+ENV PORT=3000 \
+    HOSTNAME=0.0.0.0
 
-# Placeholder so the module-level REDIS_URL check passes during build.
-# No connection is made (lazyConnect); the real URL is injected at runtime.
-ENV REDIS_URL="redis://build-placeholder:6379"
+COPY server/deno.json server/deno.lock ./server/
 
-RUN node node_modules/next/dist/bin/next build
+USER deno
 
-# ---- Runtime ----
-FROM node:22-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
+RUN deno install --frozen --config server/deno.json
 
-RUN addgroup -g 1001 nodejs && adduser -S -u 1001 nextjs
+COPY server/main.ts server/vault-store.ts ./server/
+COPY src/lib/constants.ts src/lib/types.ts ./src/lib/
 
-COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+RUN deno install --frozen --cached-only --config server/deno.json --entrypoint server/main.ts
 
-USER nextjs
+COPY --from=builder /app/dist ./dist
+
 EXPOSE 3000
-ENV PORT=3000 HOSTNAME=0.0.0.0
 
-HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
-    CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["deno", "eval", "--no-config", "--no-lock", "fetch('http://127.0.0.1:' + (Deno.env.get('PORT') || '3000') + '/').then(r => Deno.exit(r.ok ? 0 : 1), () => Deno.exit(1));"]
 
-CMD ["node", "server.js"]
+CMD ["deno", "run", "--config", "server/deno.json", "--cached-only", "--allow-net", "--allow-read=/app/dist", "--allow-env=PORT,HOSTNAME,REDIS_URL,MAX_UPLOAD_SIZE_MB,NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB,REDIS_DEBUG_MAINTENANCE,REDIS_EMIT_DIAGNOSTICS", "server/main.ts"]

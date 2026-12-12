@@ -28,7 +28,7 @@ export async function encryptBytes(bytes: Uint8Array, keyStr: string) {
 }
 
 // 3. Encrypt UTF-8 text
-export async function encryptData(content: string, keyStr: string) {
+export function encryptData(content: string, keyStr: string) {
     const encodedContent = new TextEncoder().encode(content);
     return encryptBytes(encodedContent, keyStr);
 }
@@ -62,7 +62,7 @@ export async function decryptData(encryptedData: string, ivStr: string, keyStr: 
     return new TextDecoder().decode(decryptedBytes);
 }
 
-async function importKey(base64Key: string): Promise<CryptoKey> {
+function importKey(base64Key: string): Promise<CryptoKey> {
     const keyBuffer = base64ToArrayBuffer(base64Key);
     return globalThis.crypto.subtle.importKey(
         "raw",

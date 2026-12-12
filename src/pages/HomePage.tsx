@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -7,7 +5,7 @@ import CreateForm from "@/components/CreateForm";
 import HowItWorks from "@/components/HowItWorks";
 import { PageBackdrop, SiteHeader } from "@/components/SiteChrome";
 
-export default function Home() {
+export function HomePage() {
   const [inResult, setInResult] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const shouldReduceMotion = useReducedMotion();

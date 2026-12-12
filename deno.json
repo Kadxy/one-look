@@ -1,0 +1,46 @@
+{
+  "nodeModulesDir": "auto",
+  "tasks": {
+    "dev:api": "PORT=3002 deno run --config server/deno.json --watch --allow-net --allow-read=dist --allow-env=PORT,HOSTNAME,REDIS_URL,MAX_UPLOAD_SIZE_MB,NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB,REDIS_DEBUG_MAINTENANCE,REDIS_EMIT_DIAGNOSTICS server/main.ts",
+    "dev:web": "deno run -A vite",
+    "build:web": "deno run -A vite build",
+    "build": "deno task build:web",
+    "start": "deno run --config server/deno.json --allow-net --allow-read=dist --allow-env=PORT,HOSTNAME,REDIS_URL,MAX_UPLOAD_SIZE_MB,NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB,REDIS_DEBUG_MAINTENANCE,REDIS_EMIT_DIAGNOSTICS server/main.ts",
+    "compile": "deno task build:web && deno compile --frozen --config server/deno.json --allow-net --allow-read --allow-env=PORT,HOSTNAME,REDIS_URL,MAX_UPLOAD_SIZE_MB,NEXT_PUBLIC_MAX_UPLOAD_SIZE_MB,REDIS_DEBUG_MAINTENANCE,REDIS_EMIT_DIAGNOSTICS --include dist --output build/one-look server/main.ts",
+    "test": "deno test --config server/deno.json --allow-read --allow-write server/app_test.ts",
+    "check": "deno check --config server/deno.json server/main.ts server/app_test.ts && deno run -A typescript/tsc --noEmit",
+    "lint": "deno lint src server vite.config.ts"
+  },
+  "imports": {
+    "@/": "./src/",
+    "@fontsource-variable/geist": "npm:@fontsource-variable/geist@^5.2.5",
+    "@fontsource-variable/geist-mono": "npm:@fontsource-variable/geist-mono@^5.2.5",
+    "@tailwindcss/vite": "npm:@tailwindcss/vite@^4.1.18",
+    "@types/react": "npm:@types/react@^19.2.0",
+    "@types/react-dom": "npm:@types/react-dom@^19.2.0",
+    "@vitejs/plugin-react": "npm:@vitejs/plugin-react@^4.4.1",
+    "clsx": "npm:clsx@^2.1.1",
+    "framer-motion": "npm:framer-motion@^12.23.26",
+    "lucide-react": "npm:lucide-react@^0.555.0",
+    "react": "npm:react@^19.2.0",
+    "react-dom": "npm:react-dom@^19.2.0",
+    "tailwind-merge": "npm:tailwind-merge@^3.4.0",
+    "tailwindcss": "npm:tailwindcss@^4.1.18",
+    "typescript": "npm:typescript@^5.8.3",
+    "vite": "npm:vite@^6.3.5"
+  },
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "lib": ["deno.ns", "dom", "dom.iterable", "esnext"],
+    "strict": true
+  },
+  "lint": {
+    "exclude": ["dist", "build", "node_modules"],
+    "rules": {
+      "tags": ["recommended"],
+      "exclude": ["no-window", "no-window-prefix"]
+    }
+  },
+  "exclude": ["dist", "build", "node_modules"]
+}
