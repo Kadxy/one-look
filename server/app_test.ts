@@ -349,6 +349,58 @@ Deno.test('HTTP handler end-to-end (vault, burn, validation, runtime config, WeC
         assertEquals(wechatRouteRes.status, 200);
         assertEquals(extractRuntimeConfig(await wechatRouteRes.text()).wechatIntercept, true);
 
+        // 7b. robots.txt and sitemap.xml (GET, HEAD, 405, X-Forwarded-Proto)
+        const robotsRes = await handler(
+            new Request('http://one-look.example/robots.txt', {
+                headers: { 'X-Forwarded-Proto': 'https, http' },
+            }),
+        );
+        assertEquals(robotsRes.status, 200);
+        assertEquals(robotsRes.headers.get('content-type'), 'text/plain; charset=utf-8');
+        const robotsTxt = await robotsRes.text();
+        assert(robotsTxt.includes('Content-Signal: ai-train=no, search=yes, ai-input=yes'));
+        assert(robotsTxt.includes('User-agent: OAI-SearchBot'));
+        assert(robotsTxt.includes('User-agent: GPTBot'));
+        assert(robotsTxt.includes('Disallow: /s/'));
+        assert(robotsTxt.includes('Disallow: /api/'));
+        assert(robotsTxt.includes('Disallow: /wechat'));
+        assert(robotsTxt.includes('Sitemap: https://one-look.example/sitemap.xml'));
+
+        const robotsHead = await req('/robots.txt', { method: 'HEAD' });
+        assertEquals(robotsHead.status, 200);
+        assertEquals(await robotsHead.text(), '');
+        assert(Number(robotsHead.headers.get('content-length')) > 0);
+
+        const robotsPost = await req('/robots.txt', { method: 'POST' });
+        assertEquals(robotsPost.status, 405);
+        assertEquals(robotsPost.headers.get('allow'), 'GET, HEAD');
+
+        const sitemapRes = await handler(
+            new Request('http://one-look.example/sitemap.xml', {
+                headers: { 'X-Forwarded-Proto': 'https' },
+            }),
+        );
+        assertEquals(sitemapRes.status, 200);
+        assertEquals(sitemapRes.headers.get('content-type'), 'application/xml; charset=utf-8');
+        const sitemapXml = await sitemapRes.text();
+        assert(sitemapXml.includes('<loc>https://one-look.example/</loc>'));
+
+        // Reject invalid X-Forwarded-Proto and fall back to request URL protocol
+        const badProtoSitemap = await handler(
+            new Request('http://one-look.example/sitemap.xml', {
+                headers: { 'X-Forwarded-Proto': 'javascript' },
+            }),
+        );
+        assert((await badProtoSitemap.text()).includes('<loc>http://one-look.example/</loc>'));
+
+        const sitemapHead = await req('/sitemap.xml', { method: 'HEAD' });
+        assertEquals(sitemapHead.status, 200);
+        assertEquals(await sitemapHead.text(), '');
+
+        const sitemapPost = await req('/sitemap.xml', { method: 'POST' });
+        assertEquals(sitemapPost.status, 405);
+        assertEquals(sitemapPost.headers.get('allow'), 'GET, HEAD');
+
         // 8. Static assets & path traversal hardening
         const webpRes = await req('/icon.webp');
         assertEquals(webpRes.status, 200);

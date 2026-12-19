@@ -89,6 +89,8 @@ jobs:
           base=http://127.0.0.1:3000
           curl -fsS -o /dev/null "$base/"
           curl -fsS -o /dev/null "$base/icon.webp"
+          curl -fsS "$base/robots.txt" | grep -q 'Sitemap: http://127.0.0.1:3000/sitemap.xml'
+          curl -fsS "$base/sitemap.xml" | grep -q '<loc>http://127.0.0.1:3000/</loc>'
           test "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is "$base/%2e%2e%2fserver/main.ts")" = 404
           curl -fsS -A 'MicroMessenger/8.0' "$base/s/smoke12345" | grep -q '"wechatIntercept":true'
           id=$(curl -fsS -X POST "$base/api/vault" -H 'Content-Type: application/json' \
